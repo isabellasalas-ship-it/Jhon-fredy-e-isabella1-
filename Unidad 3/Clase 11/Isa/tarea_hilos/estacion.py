@@ -13,7 +13,7 @@ ARCHIVO_CSV = CARPETA_LECTURAS / ('lecturas_' + datetime.now().strftime('%Y%m%d'
 candado = threading.Lock()
 
 
-def contar_filas_existentes():  # si ya corrió hoy, parte de las filas del CSV
+def contar_filas_existentes():  
     if not ARCHIVO_CSV.exists():
         return 0
     with open(ARCHIVO_CSV, newline='', encoding='utf-8') as archivo:
@@ -27,20 +27,20 @@ def guardar_en_csv(lectura, origen):
     CARPETA_LECTURAS.mkdir(exist_ok=True)
     with open(ARCHIVO_CSV, 'a', newline='', encoding='utf-8') as archivo:
         escritor = csv.writer(archivo)
-        if archivo.tell() == 0:  # archivo vacío: falta el encabezado
+        if archivo.tell() == 0: 
             escritor.writerow(['hora', 'ciudad', 'temperatura', 'humedad', 'origen'])
         escritor.writerow(list(lectura.values()) + [origen])
 
 
 def consultar_y_registrar(ciudad, prefijo, origen):
     try:
-        lectura = consultar_clima(ciudad)  # lo lento va FUERA del candado
+        lectura = consultar_clima(ciudad)  
     except ServidorCaido as error:
         with candado:
             contadores['fallas'] += 1
         print(prefijo, 'FALLA:', error)
         return
-    with candado:  # un solo Lock para el CSV y los contadores
+    with candado:  
         guardar_en_csv(lectura, origen)
         contadores['lecturas'] += 1
     print(prefijo, '%s %s: %s °C, %s %%' % (
@@ -87,7 +87,7 @@ def main():
                                  args=(ciudad, '[manual]', 'manual'), daemon=True).start()
             else:
                 print('Comando no reconocido.')
-    except (EOFError, KeyboardInterrupt):  # Ctrl+C o Ctrl+D también cierran limpio
+    except (EOFError, KeyboardInterrupt):  
         print()
 
     monitor.detener()
