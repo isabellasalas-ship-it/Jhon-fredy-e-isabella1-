@@ -10,18 +10,18 @@ class Camiseta:
         self.color = tk.StringVar(ventana_Principal)
         self.talla = tk.StringVar(ventana_Principal)
         self.fecha_creacion = tk.StringVar(ventana_Principal)
-        self.material = tk.StringVar(ventana_Principal, value="ninguno")
+        self.material = tk.StringVar(ventana_Principal, value="ninguno") # es un radiobutton y no un entry, por eso tiene un valor inicial
         self.marca = tk.StringVar(ventana_Principal)
 
     def limpiar(self):
-        self.id = None  # NUEVO: al limpiar, vuelve a "creando"
+        self.id = None  
         self.color.set('')
         self.talla.set('')
         self.fecha_creacion.set('')
         self.material.set('ninguno')
         self.marca.set('')
 
-    def cargar(self, datos):  # NUEVO: llena el formulario con una camiseta del backend
+    def cargar(self, datos):  
         self.id = datos['id']
         self.color.set(datos['color'])
         self.talla.set(datos['talla'])
