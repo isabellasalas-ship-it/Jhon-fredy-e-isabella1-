@@ -3,8 +3,10 @@ import threading
 import time
 import tkinter as tk
 from tkinter import messagebox, ttk
+import requests
 
 from controladores.comunicacion import Comunicacion, ErrorComunicacion
+from controladores.respaldo import HiloRespaldo
 from vistas import tema
 from vistas.estilos import aplicar_estilos
 from vistas.vista_productos import VistaProductos
@@ -25,6 +27,7 @@ class Interfaz():
         self.animando = False
         self.cuadro = 0
         self.mensaje_carga = ''
+        self.hilo_respaldo = HiloRespaldo()
 
   
     def ajustar_tamano(self):
@@ -72,6 +75,8 @@ class Interfaz():
 
     def al_cerrar(self):
         if messagebox.askyesno('Salir', '¿Seguro que quieres cerrar la aplicación?'):
+            self.hilo_respaldo.detener()
+            self.hilo_respaldo.join(timeout=2)
             self.ventana_principal.destroy()
 
     def mostrar_interfaz(self):
@@ -87,6 +92,8 @@ class Interfaz():
 
         ventana.protocol('WM_DELETE_WINDOW', self.al_cerrar)
         ventana.after(200, self.vista_productos.refrescar)
+        self.hilo_respaldo.start()
+        ventana.after(2000, self.verificar_conexion_periodica)
         ventana.mainloop()
 
     
@@ -164,6 +171,42 @@ class Interfaz():
 
     def poner_estado(self, texto, color):
         self.barra.config(text=texto, fg=color)
+
+    def verificar_conexion_periodica(self):
+        def preguntar_una_vez():
+            try:
+                self.probar_conexion()
+                conectado = True
+            except Exception:
+                conectado = False
+
+            try:
+                self.ventana_principal.after(
+                    0, lambda: self.actualizar_estado_conexion(conectado)
+                )
+            except tk.TclError:
+                pass
+
+        threading.Thread(target=preguntar_una_vez, daemon=True).start()
+        try:
+            self.ventana_principal.after(2000, self.verificar_conexion_periodica)
+        except tk.TclError:
+            pass
+
+    def probar_conexion(self):
+
+        respuesta = requests.get(self.comunicacion.url + 'productos/', timeout=2)
+        if respuesta.status_code not in (200, 201, 204):
+            raise ErrorComunicacion('Servidor no disponible')
+
+    def actualizar_estado_conexion(self, conectado):
+        if self.animando or self.ocupados > 0:
+            return
+        if conectado:
+            self.poner_estado('●  Conectado', COLOR_OK)
+        else:
+            self.poner_estado('●  Servidor no disponible', COLOR_ERROR)
+
 
     
     def mostrar_error(self, error):
