@@ -173,6 +173,7 @@ class Interfaz():
         self.barra.config(text=texto, fg=color)
 
     def verificar_conexion_periodica(self):
+        
         def preguntar_una_vez():
             try:
                 self.probar_conexion()
