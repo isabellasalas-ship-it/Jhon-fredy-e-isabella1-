@@ -74,6 +74,11 @@ class VistaProductos(VistaBase):
         )
         self.btn_sumar_stock.pack(side='left')
 
+        self.btn_restar_stock = self.boton(
+            marco, '- Restar stock', self.accion_restar_stock, tema.COLOR_NARANJA
+        )
+        self.btn_restar_stock.pack(side='left')
+
     def crear_barra_extra(self):
         barra = tk.Frame(self.principal, bg=tema.COLOR_MARCO)
         barra.pack(fill='x', pady=(0, 8))

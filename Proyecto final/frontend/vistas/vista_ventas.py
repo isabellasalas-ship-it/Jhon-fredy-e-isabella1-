@@ -113,6 +113,7 @@ class VistaVentas(VistaBase):
         caja.hijo.bind('<Return>', lambda evento: self.accion_agregar())
         self.boton(fila, '＋ Agregar', self.accion_agregar, tema.COLOR_VERDE).pack(side='left', padx=4)
         self.boton(fila, '− Quitar', self.accion_quitar, tema.COLOR_NARANJA).pack(side='left', padx=4)
+        self.boton(fila, '– Disminuir', self.accion_disminuir, tema.COLOR_BOTON).pack(side='left', padx=4)
 
         contenedor = tk.Frame(panel, bg=tema.COLOR_MARCO)
         contenedor.pack(fill='both', expand=True)
@@ -246,6 +247,17 @@ class VistaVentas(VistaBase):
             messagebox.showwarning('Revise los datos', '\n'.join(errores))
             return
 
+        cantidad_a_sumar = int(self.detalle.cantidad.get())
+        existente = None
+        for d in self.detalles:
+            if d['producto'] == producto['id']:
+               existente = d
+            break
+
+        nueva_cantidad = cantidad_a_sumar
+        if existente is not None:
+            nueva_cantidad = existente['cantidad'] + cantidad_a_sumar
+
         datos_venta = self.modelo.a_diccionario() if id_venta is None else None
         datos_detalle = self.detalle.a_diccionario(id_venta, producto['id'])
         estado = {'id': id_venta, 'creada': False}
@@ -257,7 +269,13 @@ class VistaVentas(VistaBase):
                 estado['id'] = venta['id']
                 estado['creada'] = True
             datos_detalle['venta'] = estado['id']
-            return self.comunicacion.crear('detalles', datos_detalle)
+
+            if existente is not None:
+                return self.comunicacion.modificar(
+                    'detalles', existente['id'], {'cantidad': nueva_cantidad}
+                    )
+            else:
+                return self.comunicacion.crear('detalles', datos_detalle)
 
         def al_terminar(_resultado):
             self.modelo.id = estado['id']
@@ -291,3 +309,50 @@ class VistaVentas(VistaBase):
             lambda _resultado: self.refrescar(), self.al_fallar,
             mensaje='Quitando producto...', minimo=tema.PAUSA_ACCION,
         )
+
+    def accion_disminuir(self):
+        seleccion = self.tabla_det.selection()
+        if not seleccion:
+            messagebox.showinfo('Elige un producto', 'Selecciona en la tabla el producto al que le quieres bajar cantidad.')
+            return
+        id_detalle = int(seleccion[0])
+
+        detalle = None
+        for d in self.detalles:
+            if d['id'] == id_detalle:
+                detalle = d
+                break
+        if detalle is None:
+            return
+
+        try:
+            a_restar = int(self.detalle.cantidad.get().strip() or '0')
+        except ValueError:
+            messagebox.showwarning('Revise los datos', 'La cantidad debe ser un número.')
+            return
+
+        if a_restar <= 0:
+            messagebox.showwarning('Revise los datos', 'Escribe en Cantidad cuánto quieres disminuir.')
+            return
+
+        if a_restar > detalle['cantidad']:
+            messagebox.showwarning('Revise los datos', f'Solo tienes {detalle["cantidad"]} en la venta, no puedes restar {a_restar}.')
+            return
+
+        nueva_cantidad = detalle['cantidad'] - a_restar
+
+        self.bloquear(True)
+
+        #Si quedó en 0, se borra si no solo le baja la cantidad
+        if nueva_cantidad == 0:
+            self.interfaz.ejecutar(
+                lambda: self.comunicacion.eliminar('detalles', id_detalle),
+                lambda _resultado: self.refrescar(), self.al_fallar,
+                mensaje='Quitando producto...', minimo=tema.PAUSA_ACCION,
+            )
+        else:
+            self.interfaz.ejecutar(
+                lambda: self.comunicacion.modificar('detalles', id_detalle, {'cantidad': nueva_cantidad}),
+                lambda _resultado: self.refrescar(), self.al_fallar,
+                mensaje='Disminuyendo cantidad...', minimo=tema.PAUSA_ACCION,
+            )

@@ -28,6 +28,7 @@ class Interfaz():
         self.cuadro = 0
         self.mensaje_carga = ''
         self.hilo_respaldo = HiloRespaldo()
+        self.estaba_conectado = False
 
   
     def ajustar_tamano(self):
@@ -181,10 +182,19 @@ class Interfaz():
             except Exception:
                 conectado = False
 
+            def en_hilo_principal():
+                try:
+                    self.actualizar_estado_conexion(conectado)
+                    
+                    if conectado and not self.estaba_conectado:
+                        if hasattr(self, 'vista_productos') and self.vista_productos is not None:
+                            self.vista_productos.refrescar(True)
+
+                    self.estaba_conectado = conectado
+                except tk.TclError:
+                    pass
             try:
-                self.ventana_principal.after(
-                    0, lambda: self.actualizar_estado_conexion(conectado)
-                )
+                self.ventana_principal.after(0, en_hilo_principal)
             except tk.TclError:
                 pass
 
@@ -192,7 +202,7 @@ class Interfaz():
         try:
             self.ventana_principal.after(2000, self.verificar_conexion_periodica)
         except tk.TclError:
-            pass
+           pass
 
     def probar_conexion(self):
 
