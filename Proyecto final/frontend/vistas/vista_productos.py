@@ -69,6 +69,11 @@ class VistaProductos(VistaBase):
         )
         self.btn_estado.pack(side='left')
 
+        self.btn_sumar_stock = self.boton(
+            marco, '+ Sumar stock', self.accion_sumar_stock, tema.COLOR_VERDE
+        )
+        self.btn_sumar_stock.pack(side='left')
+
     def crear_barra_extra(self):
         barra = tk.Frame(self.principal, bg=tema.COLOR_MARCO)
         barra.pack(fill='x', pady=(0, 8))

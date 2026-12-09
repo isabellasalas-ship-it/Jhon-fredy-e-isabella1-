@@ -219,6 +219,32 @@ class VistaBase(ttk.Frame):
             'Guardando...', 'Guardado correctamente.',
         )
 
+    def accion_sumar_stock(self):
+
+        if self.modelo.id is None:
+            messagebox.showinfo('Elige un producto', 'Primero selecciona uno de la tabla.')
+            return
+
+        try:
+            cantidad = int(self.modelo.stock.get().strip() or '0')
+        except ValueError:
+            messagebox.showwarning('Revise los datos', 'La cantidad debe ser un número.')
+            return
+
+        if cantidad <= 0:
+            messagebox.showwarning('Revise los datos', 'Escribe una cantidad mayor a 0.')
+            return
+
+        registro = self.registros.get(self.modelo.id)
+        stock_actual = registro['stock']
+        nuevo_stock = stock_actual + cantidad
+
+        self.ejecutar_accion(
+            lambda: self.comunicacion.modificar(self.recurso, self.modelo.id, {'stock': nuevo_stock}),
+            'Sumando stock...', f'Se sumaron {cantidad}. Stock nuevo: {nuevo_stock}',
+    )
+
+
     def accion_actualizar(self):                              
         if self.modelo.id is None:
             messagebox.showinfo('Elige un registro', 'Primero selecciona uno de la tabla.')
